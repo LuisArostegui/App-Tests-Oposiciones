@@ -12,7 +12,8 @@
 **Plataforma profesional de preparación de oposiciones**
 
 [Características](#-características) •
-[Instalación](#-instalación-rápida) •
+[Windows x64](#escritorio-para-windows-x64) •
+[Instalación web](#instalación-rápida-de-la-web) •
 [Self-Hosting](#-self-hosting) •
 [Documentación](#-documentación) •
 [Contribuir](#-contribuir)
@@ -28,7 +29,7 @@ OposTest Pro es una aplicación web progresiva (PWA) diseñada específicamente 
 ### Por qué OposTest Pro
 
 - **Enfocado en oposiciones españolas** - Diseñado específicamente para el formato de exámenes de oposiciones
-- **Funciona sin conexión** - Estudia en cualquier lugar, incluso sin Internet
+- **Escritorio sin conexión** - Estudia con los tests locales en Windows x64
 - **Multiplataforma** - Instálalo en Windows, Android, iOS o úsalo en el navegador
 - **Open Source** - Código abierto, gratuito y personalizable
 - **Self-hosted** - Despliega tu propia instancia con total privacidad
@@ -99,7 +100,91 @@ OposTest Pro es una aplicación web progresiva (PWA) diseñada específicamente 
 
 ---
 
-## Instalación Rápida
+## Escritorio para Windows x64
+
+El instalador incluye Electron, las fuentes Inter y Outfit, el servidor local y PostgreSQL embebido (PGlite). El registro, los tests y los resultados pertenecen al perfil de Windows. La aplicación escucha en `127.0.0.1` mientras está abierta. Puedes estudiar sin Internet, sin instalar PostgreSQL y sin configurar `.env`. Las cuentas de la web son independientes.
+
+### Instalar desde GitHub Actions
+
+1. Inicia sesión en GitHub. Abre [Windows Desktop](https://github.com/LuisArostegui/App-Tests-Oposiciones/actions/workflows/windows-desktop.yml) y elige una ejecución verde de la rama `feat/windows-desktop-prototype`. Comprueba la rama y el commit.
+2. En **Artifacts**, descarga **OposTest-Pro-Windows-x64**. Extrae el ZIP en una carpeta vacía y abre PowerShell en esa carpeta. Comprueba el tamaño y el SHA-256 del ejecutable con el resumen de la misma ejecución.
+
+```powershell
+$exe = Get-Item .\*.exe
+$exe.Length
+Get-FileHash $exe.FullName -Algorithm SHA256
+```
+
+3. Si coinciden y confías en el código de esa ejecución, instala con el siguiente comando. El instalador NSIS instala solo para tu usuario y crea accesos en Inicio y el escritorio.
+
+```powershell
+Start-Process -FilePath $exe.FullName -Wait
+```
+
+El instalador está sin firmar. Si Windows SmartScreen muestra «Windows protegió su PC», verifica el origen y el hash antes de elegir **Más información** y **Ejecutar de todas formas**. Si tu equipo bloquea esta opción, consulta al administrador.
+
+### Compilar en tu PC
+
+Usa Windows x64 y PowerShell con conexión a Internet. Para instalar Git y la [versión de Node.js del proyecto](https://nodejs.org/en/download/archive/v22.23.2/), ejecuta lo siguiente y completa el asistente de Node.
+
+```powershell
+winget install --id Git.Git --exact --source winget
+$msi = Join-Path $env:TEMP 'node-v22.23.2-x64.msi'
+Invoke-WebRequest 'https://nodejs.org/dist/v22.23.2/node-v22.23.2-x64.msi' -OutFile $msi
+Start-Process msiexec.exe -ArgumentList "/i `"$msi`"" -Wait
+```
+
+Cierra y abre PowerShell. Verifica que `node -v` muestra `v22.23.2` y que npm es 10.x.
+
+```powershell
+node -v
+npm.cmd -v
+Set-Location $HOME
+git clone https://github.com/LuisArostegui/App-Tests-Oposiciones.git
+Set-Location App-Tests-Oposiciones
+git switch feat/windows-desktop-prototype
+npm.cmd ci
+npm.cmd run dist:win
+Get-ChildItem .\release\*.exe
+```
+
+El instalador queda en `release\OposTest-Pro-1.0.0-x64.exe` para la versión 1.0.0. Ejecuta `Start-Process -FilePath (Get-Item .\release\*.exe).FullName -Wait` desde el proyecto. La carpeta `release\win-unpacked` contiene la aplicación sin instalar.
+
+### Probar y actualizar
+
+- Abre **OposTest Pro** en Inicio. Regístrate, pulsa **Importar JSON Local**, descarga el ejemplo válido, selecciónalo e impórtalo. Completa el test y comprueba la nota.
+- Cierra con la X, desconecta Internet y vuelve a abrir. Comprueba la biblioteca y el resultado. Haz otro test sin conexión.
+- En un intento de prueba, responde y cierra inmediatamente mientras hay cambios pendientes. El guardado automático empieza a los 500 ms. Elige **Seguir en el test**, comprueba la respuesta y pulsa **Guardar y salir**. Si ya está guardada, el cierre es directo.
+- Para actualizar, cierra la aplicación, haz una copia y ejecuta el nuevo instalador con el mismo usuario. Comprueba tu biblioteca y el historial antes y después. Las migraciones se aplican al arrancar. La actualización es manual.
+- Para desinstalar, abre **Configuración → Aplicaciones → Aplicaciones instaladas → OposTest Pro → Desinstalar**. El perfil se conserva. Puedes reinstalar y comprobar tus resultados.
+
+### Datos, copia y diagnóstico
+
+El perfil está en `%APPDATA%\OposTest Pro`. La carpeta `data` contiene la base `database` y el secreto de sesión `session-secret`. Cierra la aplicación y copia la carpeta completa a un lugar privado. En PowerShell ejecuta lo siguiente con la aplicación cerrada.
+
+```powershell
+$perfil = Join-Path $env:APPDATA 'OposTest Pro'
+$copia = Join-Path $HOME ("OposTest-copia-" + (Get-Date -Format yyyyMMdd-HHmmss))
+Copy-Item -LiteralPath (Join-Path $perfil 'data') -Destination $copia -Recurse
+Get-ChildItem $copia
+```
+
+Para restaurar, cierra la aplicación, aparta la carpeta `data` actual y copia la carpeta de respaldo como `data` dentro del perfil. Usa la misma versión o una posterior. Si usaste el prototipo con `rest-express`, conserva el perfil anterior. Con las dos aplicaciones cerradas y el perfil nuevo todavía vacío, copia su carpeta `data` al nuevo perfil. Es posible que debas iniciar sesión otra vez.
+
+Si falla el arranque o el cierre, busca `%APPDATA%\OposTest Pro\desktop.log`. Comparte la versión de Windows, la versión de la aplicación, el paso que falló, el mensaje y las líneas relevantes del log tras ocultar rutas personales. Si falla la compilación, incluye el comando y las últimas líneas de la consola. Mantén en privado la copia, la base, las cookies, los secretos y los archivos de preguntas.
+
+### Desarrollo y comprobaciones
+
+`npm.cmd run desktop` compila y abre la aplicación. Las pruebas de escritorio crean y eliminan perfiles temporales.
+
+```powershell
+node --import tsx --test tests/desktop-01-embedded.test.ts
+npm.cmd run test:desktop
+```
+
+El workflow **Windows Desktop** se ejecuta en las PR hacia `main`. Para lanzarlo manualmente, una vez que el workflow esté en la rama predeterminada, selecciona **Actions → Windows Desktop → Run workflow** y elige la rama. El instalador se adjunta solo después de comprobar el ejecutable instalado y la persistencia tras reiniciar. Para distribuir otra versión, incrementa `version` con `npm.cmd version patch --no-git-tag-version`, conserva `productName`, `name` y `appId` y vuelve a generar el instalador.
+
+## Instalación rápida de la web
 
 ### Requisitos
 
