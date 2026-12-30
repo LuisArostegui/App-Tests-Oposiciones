@@ -1,0 +1,53 @@
+name: Windows Desktop
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.2"
+          cache: npm
+      - run: npm.cmd ci
+      - name: PGlite and migrations
+        run: node --import tsx --test tests/desktop-01-embedded.test.ts
+      - name: Electron from source
+        run: npm.cmd run test:desktop
+      - name: Build NSIS x64
+        run: npm.cmd run dist:win
+      - name: Install for the current user
+        shell: pwsh
+        run: |
+          $setup = Get-Item .\release\*.exe
+          if ($setup.Count -ne 1) { throw 'Expected a single installer' }
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash
+          "$($setup.Name)  $($setup.Length) bytes  SHA256 $hash" >> $env:GITHUB_STEP_SUMMARY
+          $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "NSIS exited with $($process.ExitCode)" }
+      - name: Start installed app, complete a test, close and reopen
+        shell: pwsh
+        run: |
+          $product = (Get-Content package.json -Raw | ConvertFrom-Json).productName
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\opostest-pro\$product.exe"
+          if (!(Test-Path -LiteralPath $exe)) { throw "Missing installed executable $exe" }
+          node tests/desktop/electron-smoke.mjs "$exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OposTest-Pro-Windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          compression-level: 0
