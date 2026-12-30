@@ -93,6 +93,8 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "6.0.2",
+    "@fontsource-variable/outfit": "6.0.1",
     "@playwright/test": "^1.64.1",
     "@replit/vite-plugin-cartographer": "^0.4.4",
     "@replit/vite-plugin-dev-banner": "^0.1.1",

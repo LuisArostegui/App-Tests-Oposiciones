@@ -7,7 +7,7 @@ interface ServiceWorkerStatus {
   registration: ServiceWorkerRegistration | null;
 }
 
-export function useServiceWorker() {
+export function useServiceWorker(enabled = true) {
   const [status, setStatus] = useState<ServiceWorkerStatus>({
     isSupported: false,
     isRegistered: false,
@@ -16,7 +16,7 @@ export function useServiceWorker() {
   });
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator)) {
+    if (!enabled || !("serviceWorker" in navigator)) {
       setStatus((prev) => ({ ...prev, isSupported: false }));
       return;
     }
@@ -55,7 +55,7 @@ export function useServiceWorker() {
     };
 
     registerServiceWorker();
-  }, []);
+  }, [enabled]);
 
   const update = async () => {
     if (status.registration) {

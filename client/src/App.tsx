@@ -126,10 +126,11 @@ function Router() {
 }
 
 function AppContent() {
-  const [showSplash, setShowSplash] = useState(true);
+  const desktop = window.oposTestDesktop === true;
+  const [showSplash, setShowSplash] = useState(!desktop);
   const [location] = useLocation();
   const { isAuthenticated } = useAuth();
-  const serviceWorker = useServiceWorker();
+  const serviceWorker = useServiceWorker(!desktop);
   const completeSplash = useCallback(() => setShowSplash(false), []);
 
   const isTestView = location.startsWith("/test/");
