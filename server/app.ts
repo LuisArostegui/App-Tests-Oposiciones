@@ -18,7 +18,15 @@ declare module "http" {
   }
 }
 
-export async function createApplication(environment: NodeJS.ProcessEnv = process.env) {
+export interface ApplicationOptions {
+  /** Only the loopback desktop server may disable this: it has no HTTPS. */
+  secureSessionCookie?: boolean;
+}
+
+export async function createApplication(
+  environment: NodeJS.ProcessEnv = process.env,
+  { secureSessionCookie = environment.NODE_ENV === "production" }: ApplicationOptions = {},
+) {
   const sessionSecret = getSessionSecret(environment);
   const trustProxyHops = getTrustedProxyHops(environment);
   const registrationEnabled = isRegistrationEnabled(environment);
@@ -27,7 +35,7 @@ export async function createApplication(environment: NodeJS.ProcessEnv = process
 
   const app = express();
   app.set("trust proxy", trustProxyHops);
-  app.locals.secureSessionCookie = environment.NODE_ENV === "production";
+  app.locals.secureSessionCookie = secureSessionCookie;
   const httpServer = createServer(app);
 
   app.get("/healthz", createHealthHandler(() => pool.query("SELECT 1")));
@@ -58,7 +66,7 @@ export async function createApplication(environment: NodeJS.ProcessEnv = process
     resave: false,
     saveUninitialized: false,
     cookie: {
-      secure: environment.NODE_ENV === "production",
+      secure: secureSessionCookie,
       httpOnly: true,
       sameSite: "lax",
       path: "/",

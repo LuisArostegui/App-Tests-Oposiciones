@@ -17,6 +17,13 @@ function initializeDatabase() {
   _db = drizzle(_pool, { schema });
 }
 
+/** Injects an already opened database (embedded desktop mode) instead of DATABASE_URL. */
+export function useDatabase(pool: pg.Pool, database: NodePgDatabase<typeof schema>): void {
+  if (_pool || _db) throw new Error("The database is already initialized");
+  _pool = pool;
+  _db = database;
+}
+
 export function getPool(): pg.Pool {
   if (!_pool) {
     initializeDatabase();
