@@ -1,6 +1,7 @@
 {
-  "name": "rest-express",
+  "name": "opostest-pro",
   "version": "1.0.0",
+  "productName": "OposTest Pro",
   "type": "module",
   "main": "electron/main.cjs",
   "engines": {
@@ -23,7 +24,8 @@
     "test": "tsx script/run-tests.ts",
     "test:rel01": "tsx script/run-tests.ts --rel01",
     "test:sec01": "tsx script/run-tests.ts tests/sec-01-edit-delete.test.ts tests/sec-01-private-storage-owner.test.ts",
-    "test:browser": "playwright test --config tests/browser/playwright.config.mjs"
+    "test:browser": "playwright test --config tests/browser/playwright.config.mjs",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
@@ -115,6 +117,7 @@
     "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.31.8",
     "electron": "45.8.3",
+    "electron-builder": "26.18.0",
     "esbuild": "^0.25.0",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.17",

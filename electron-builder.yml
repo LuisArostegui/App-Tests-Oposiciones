@@ -1,0 +1,32 @@
+appId: es.opostest.pro
+directories:
+  output: release
+files:
+  - dist/desktop.cjs
+  - dist/public/**/*
+  - electron/*.cjs
+  - migrations/*.sql
+  # The client and server are bundled. Only these modules are loaded at runtime.
+  - "!node_modules/**/*"
+  - from: node_modules
+    to: node_modules
+    filter:
+      - bcryptjs/{package.json,umd/index.js,umd/package.json,LICENSE}
+      - "@electric-sql/pglite/{package.json,LICENSE}"
+      - "@electric-sql/pglite/dist/{index.cjs,*.wasm,pglite.data}"
+npmRebuild: false
+electronLanguages: [es, en-US]
+win:
+  icon: electron/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: OposTest-Pro-${version}-x64.exe
+  oneClick: true
+  perMachine: false
+  packElevateHelper: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: false
+  deleteAppDataOnUninstall: false

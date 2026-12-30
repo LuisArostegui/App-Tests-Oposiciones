@@ -1,5 +1,8 @@
 const path = require("node:path");
+const { appendFileSync } = require("node:fs");
 const { app, BrowserWindow, dialog, shell } = require("electron");
+
+if (process.platform === "win32") app.setAppUserModelId("es.opostest.pro");
 
 const root = path.resolve(__dirname, "..");
 let desktopServer;
@@ -8,6 +11,19 @@ let quitting = false;
 
 // Lets the smoke test use a disposable profile instead of the user's data.
 if (process.env.OPOSTEST_USER_DATA) app.setPath("userData", process.env.OPOSTEST_USER_DATA);
+
+// Keep diagnostics outside the database. SQL errors can contain private values.
+function logFailure(stage, error) {
+  console.error(stage, error);
+  const code = error?.code ?? error?.name ?? "unknown";
+  const location = error?.stack?.split("\n").find(line => line.trim().startsWith("at ")) ?? "";
+  try {
+    appendFileSync(path.join(app.getPath("userData"), "desktop.log"),
+      `${new Date().toISOString()} v${app.getVersion()} ${stage} ${code} ${location}\n`);
+  } catch (logError) {
+    console.error(logError);
+  }
+}
 
 function isExternalWebUrl(url) {
   return /^https?:\/\//.test(url) && new URL(url).origin !== new URL(desktopServer.url).origin;
@@ -80,12 +96,12 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault();
     quitting = true;
     desktopServer.close()
-      .catch((error) => console.error("No se pudo cerrar la base de datos:", error))
+      .catch((error) => logFailure("Cierre", error))
       // Electron ignores a second app.quit() here; windows are already closed.
       .finally(() => app.exit(0));
   });
   start().catch((error) => {
-    console.error(error);
+    logFailure("Arranque", error);
     dialog.showErrorBox("OposTest Pro no se pudo iniciar", error instanceof Error ? error.message : String(error));
     app.quit();
   });
